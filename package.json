@@ -1,0 +1,30 @@
+{
+  "name": "shieldintent-bnb-privacy",
+  "version": "1.0.0",
+  "description": "ShieldIntent AI — Confidential AI Agent Checkout, Pedersen-Committed Intents, Policy Gate & Nym Mixnet-Routed Treasury for BNB Chain Privacy Hackathon",
+  "type": "module",
+  "main": "src/engine.js",
+  "bin": {
+    "shieldintent": "src/cli.js"
+  },
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "demo": "node src/cli.js demo",
+    "serve": "node src/cli.js serve",
+    "bsc:status": "node src/cli.js bsc-status"
+  },
+  "keywords": [
+    "bnb-chain",
+    "privacy",
+    "near-intents",
+    "anomapay",
+    "nym-mixnet",
+    "ai-agent",
+    "pedersen-commitment",
+    "eip-191"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

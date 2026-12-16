@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ShieldIntent AI — Confidential AI Agent Checkout & Nym Mixnet Treasury (BNB Privacy Hackathon)</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="container">
+    <header class="topbar">
+      <div class="brand">
+        <h1>
+          ShieldIntent AI
+          <span class="badge-gold">BNB Privacy Hackathon</span>
+        </h1>
+        <p>Confidential AI Agent Checkout · Pedersen Blinded Intents · Policy Gate · Nym 3-Hop Mixnet · BSC Testnet</p>
+      </div>
+      <div class="track-pills">
+        <span class="pill gold">NEAR Intents ($10K)</span>
+        <span class="pill emerald">AnomaPay ($10K)</span>
+        <span class="pill cyan">Nym Mixnet ($10K)</span>
+        <span class="pill">BSC Testnet (97)</span>
+      </div>
+    </header>
+
+    <section class="rpc-bar" aria-label="Live BNB Smart Chain Testnet Telemetry">
+      <div class="rpc-metrics">
+        <span><span id="rpcDot" class="dot"></span><strong id="rpcStatusText">Connecting to BSC Testnet RPC...</strong></span>
+        <span>Chain ID: <strong id="rpcChainId" class="mono">--</strong></span>
+        <span>Block: <strong id="rpcBlock" class="mono">--</strong></span>
+        <span>Gas: <strong id="rpcGas" class="mono">--</strong></span>
+      </div>
+      <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+        <input id="balanceCheckInput" type="text" placeholder="0x... check real tBNB balance" style="width:240px;" />
+        <button id="checkBalanceBtn" type="button">Check tBNB Balance</button>
+        <button id="refreshRpcBtn" type="button">Refresh RPC</button>
+      </div>
+    </section>
+    <div id="balanceResult" class="rpc-bar" style="display:none; margin-top:-12px;"></div>
+
+    <div class="grid-main">
+      <!-- Left Composer -->
+      <aside class="card">
+        <h2 class="card-title">
+          <span>AI Agent Intent Composer</span>
+          <span class="tag cyan">Ephemeral Keys</span>
+        </h2>
+
+        <div class="preset-row">
+          <button type="button" class="preset-btn" data-preset="gpu">GPU Compute ($25)</button>
+          <button type="button" class="preset-btn" data-preset="payroll">Payroll ($180)</button>
+          <button type="button" class="preset-btn danger" data-preset="overcap">Over-Cap Block ($150)</button>
+        </div>
+
+        <form id="intentForm">
+          <div class="field">
+            <label for="agentId">AI Agent ID</label>
+            <input id="agentId" type="text" value="ohana-procurement-agent-v1" required />
+          </div>
+
+          <div class="field">
+            <label for="payerAddress">Ephemeral Payer Signer (Local secp256k1, zero hardcoded keys)</label>
+            <div style="display:flex; gap:6px;">
+              <input id="payerAddress" type="text" readonly />
+              <button id="rotateKeyBtn" type="button" title="Generate fresh ephemeral secp256k1 keypair">Rotate</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="merchantAddress">Recipient / Supplier Address (0x...)</label>
+            <input id="merchantAddress" type="text" value="0x70997970C51812dc3A010C7d01b50e0d17dc79C8" required />
+          </div>
+
+          <div class="field-row">
+            <div class="field">
+              <label for="amountDisplay">Spend Amount (USD eq.)</label>
+              <input id="amountDisplay" type="number" step="0.01" min="0.01" value="25.00" required />
+            </div>
+            <div class="field">
+              <label for="maxCapDisplay">Policy Max Cap (USD eq.)</label>
+              <input id="maxCapDisplay" type="number" step="0.01" min="0.01" value="100.00" required />
+            </div>
+          </div>
+
+          <div class="field-row">
+            <div class="field">
+              <label for="budgetDisplay">Treasury Budget (USD eq.)</label>
+              <input id="budgetDisplay" type="number" step="0.01" min="0.01" value="500.00" required />
+            </div>
+            <div class="field">
+              <label for="ttlSec">Intent TTL (seconds)</label>
+              <input id="ttlSec" type="number" min="30" max="86400" value="900" required />
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="allowlistInput">Policy Allowlist Addresses (one 0x address per line)</label>
+            <textarea id="allowlistInput" rows="3">0x70997970C51812dc3A010C7d01b50e0d17dc79C8
+0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC
+0x90F79bf6EB2c4f870365E785982E1f101E93b906</textarea>
+          </div>
+
+          <div class="field">
+            <label for="memoText">Confidential Invoice Memo (encrypted via ECDH + AES-256-GCM)</label>
+            <input id="memoText" type="text" value="Autonomous AI GPU cluster compute settlement — Invoice #2026-12-A" required />
+          </div>
+
+          <button id="composeBtn" type="submit" class="primary">Compose, Shield &amp; Verify Intent</button>
+        </form>
+      </aside>
+
+      <!-- Right Output Pipeline -->
+      <main>
+        <div id="verifyBanner" class="status-banner pass">
+          <div>
+            <strong id="verifyHeadline">Initializing ShieldIntent Cryptographic Engine...</strong>
+            <div id="verifySub" style="font-size:0.8rem; opacity:0.9;"></div>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button id="exportJsonBtn" type="button" class="success">Export Proof JSON</button>
+            <button id="copyJsonBtn" type="button">Copy JSON</button>
+          </div>
+        </div>
+
+        <!-- Side-by-side privacy exposure -->
+        <section class="card">
+          <h3 class="card-title">
+            <span>Unshielded Agent Tx vs. ShieldIntent Protected</span>
+            <span class="tag green">0 Cleartext Leaks</span>
+          </h3>
+          <div class="compare-grid">
+            <div class="compare-box leak">
+              <h4>Unshielded Checkout <span class="tag red" id="unshieldedCount">5 EXPOSED</span></h4>
+              <div id="unshieldedList" class="kv-list"></div>
+            </div>
+            <div class="compare-box shield">
+              <h4>ShieldIntent AI <span class="tag green" id="shieldedCount">0 EXPOSED</span></h4>
+              <div id="shieldedList" class="kv-list"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Stage 1 & 2: Pedersen + Policy Gate -->
+        <section class="card">
+          <h3 class="card-title">
+            <span>Stage 1 &amp; 2 — Pedersen Commitments, Encrypted Memo &amp; Policy Gate</span>
+            <span class="tag gold">NEAR Intents + AnomaPay</span>
+          </h3>
+          <div id="commitmentGrid" class="kv-list" style="margin-bottom:12px;"></div>
+          <div class="toolbar" style="margin-bottom:12px;">
+            <button id="decryptMemoBtn" type="button" class="success">Decrypt Memo as Authorized Solver</button>
+            <span id="decryptedMemoPreview" class="mono" style="font-size:0.78rem; color:#6ee7b7;"></span>
+          </div>
+          <div id="policyGrid" class="policy-list"></div>
+        </section>
+
+        <!-- Stage 3: Nym Mixnet -->
+        <section class="card">
+          <h3 class="card-title">
+            <span>Stage 3 — Nym 3-Hop Sphinx Mixnet &amp; Metadata Leak Audit</span>
+            <span id="mixnetAuditTag" class="tag cyan">3-Hop Unlinkable</span>
+          </h3>
+          <div id="mixnetSummary" style="font-size:0.82rem; color:var(--text-muted); margin-bottom:8px;"></div>
+          <div id="hopTrack" class="hop-track"></div>
+        </section>
+
+        <!-- Stage 4: BSC Testnet Anchor + Tamper Lab -->
+        <section class="card">
+          <h3 class="card-title">
+            <span>Stage 4 — BSC Testnet EIP-191 Anchor &amp; Tamper Verifier Lab</span>
+            <span class="tag gold">Chain ID 97</span>
+          </h3>
+          <div id="bscAnchorGrid" class="kv-list" style="margin-bottom:12px;"></div>
+          <div class="toolbar">
+            <button id="tamperAmountBtn" type="button" class="danger">Simulate Tamper: Alter Amount</button>
+            <button id="tamperExpiryBtn" type="button" class="danger">Simulate Tamper: Expire Intent</button>
+            <button id="tamperMixnetBtn" type="button" class="danger">Simulate Tamper: Leak PII in Hop</button>
+            <button id="resetVerifyBtn" type="button" class="success">Re-Verify Clean Bundle</button>
+          </div>
+          <div style="margin-top:14px;">
+            <label for="jsonInspector">Proof Bundle JSON (editable — paste or modify and click Verify Raw JSON)</label>
+            <textarea id="jsonInspector" rows="8"></textarea>
+            <div class="toolbar">
+              <button id="verifyRawJsonBtn" type="button">Verify Raw JSON</button>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <footer class="footer-note">
+      <strong>Honesty &amp; Architecture Boundary:</strong> All secp256k1 Pedersen commitments (<code>C = v*G + r*H</code>), Keccak-256 / EIP-191 signatures, ECDH + AES-256-GCM memo encryption, Merkle allowlist proofs, and BNB Smart Chain Testnet (<code>chainId 97</code>) JSON-RPC calls run live in your browser with zero hardcoded keys or fake balances. The 3-hop Nym Sphinx packet router executes locally as a deterministic simulator unless pointed to a live local <code>nym-client</code> gateway.
+      <br />
+      Source &amp; CLI/REST API: <a href="https://github.com/briantrivo/shieldintent-bnb-privacy" target="_blank" rel="noopener noreferrer">github.com/briantrivo/shieldintent-bnb-privacy</a>
+    </footer>
+  </div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
