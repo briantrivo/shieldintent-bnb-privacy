@@ -9,6 +9,7 @@ Built for the **[BNB Privacy Hackathon](https://www.hackquest.io/hackathons/bnb-
 - **BNB Smart Chain Testnet (`chainId: 97`)** — *EIP-191 Signed Intent Digests & Live RPC Verification*
 
 **Live Interactive Console (GitHub Pages):** https://briantrivo.github.io/shieldintent-bnb-privacy/  
+**Demo Video (YouTube):** https://youtu.be/YH_GCkqvY4M  
 **GitHub Repository:** https://github.com/briantrivo/shieldintent-bnb-privacy
 
 ---

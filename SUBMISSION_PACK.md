@@ -22,7 +22,7 @@
   - `https://raw.githubusercontent.com/briantrivo/shieldintent-bnb-privacy/main/docs/screenshots/01_compose_unshielded_vs_shielded.png`
   - `https://raw.githubusercontent.com/briantrivo/shieldintent-bnb-privacy/main/docs/screenshots/02_solver_decrypt_nym_router.png`
   - `https://raw.githubusercontent.com/briantrivo/shieldintent-bnb-privacy/main/docs/screenshots/03_policy_gate_tamper_guard.png`
-- **Demo Video (<= 3 min):** Local narrated `1080p` (`1920x1080`, `103.2s`, `h264/aac`) MP4 rendered at `d:\AGENT OHANA\UPLOAD_YOUTUBE_BNB_PRIVACY\shieldintent_bnb_privacy_demo_1080p.mp4` — ready to upload to YouTube and paste URL into HackQuest.
+- **Demo Video (<= 3 min, Public YouTube):** https://youtu.be/YH_GCkqvY4M *(narrated `1080p` `103.2s` walkthrough)*
 - **X (Twitter) Introduction Post:** *(Publish short thread tagging `@BNBCHAIN`, `@HackQuest_`, `@NEARProtocol`, `@nymproject`, `@anoma` with live demo + repo links, then paste post URL into HackQuest form.)*
 
 ---
