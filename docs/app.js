@@ -108,14 +108,23 @@ function renderVerificationBanner(verification) {
   const banner = el('verifyBanner');
   const head = el('verifyHeadline');
   const sub = el('verifySub');
+  const stage4Guard = el('stage4GuardStatus');
   if (verification.valid) {
     banner.className = 'status-banner pass';
     head.textContent = 'VERIFIED: All Cryptographic, Policy & Nym Mixnet Checks Passed';
     sub.textContent = `Recovered EIP-191 Signer: ${verification.recoveredSigner} · Pedersen Conservation OK · 0 Mixnet Leaks`;
+    if (stage4Guard) {
+      stage4Guard.className = 'status-banner pass';
+      stage4Guard.innerHTML = `<div><strong>ANCHOR GUARD READY:</strong> All Policy Gate, Pedersen &amp; Mixnet checks passed — safe to anchor on <code>ShieldIntentAnchor.sol</code>.</div>`;
+    }
   } else {
     banner.className = 'status-banner fail';
     head.textContent = `REJECTED (${verification.errors.length} violation${verification.errors.length === 1 ? '' : 's'})`;
     sub.textContent = verification.errors.join(' | ');
+    if (stage4Guard) {
+      stage4Guard.className = 'status-banner fail';
+      stage4Guard.innerHTML = `<div><strong>ANCHOR BLOCKED (${verification.errors.length} violation${verification.errors.length === 1 ? '' : 's'}):</strong> ${escapeHtml(verification.errors.join(' | '))}</div>`;
+    }
   }
 }
 
@@ -198,6 +207,8 @@ function renderBundle(bundle, verification) {
   const strip0x = (h) => h.replace(/^0x/, '').padStart(64, '0').slice(0, 64);
   const calldata = a.selector + strip0x(a.intentIdBytes32) + strip0x(a.commitRevealBytes32) + strip0x(a.sphinxRootBytes32);
   el('bscAnchorGrid').innerHTML = [
+    ['Solidity Smart Contract', 'contracts/ShieldIntentAnchor.sol · anchorConfidentialIntent(bytes32,bytes32,bytes32)'],
+    ['ABI Function Selector', `${a.selector} (verified parity with ShieldIntentAnchor.sol)`],
     ['EIP-191 Signer Address', bundle.eip191Auth.signerAddress],
     ['EIP-191 Digest (keccak256)', bundle.eip191Auth.digest],
     ['EIP-191 Signature (r||s||v)', bundle.eip191Auth.signature],

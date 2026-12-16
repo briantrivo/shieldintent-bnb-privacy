@@ -42,11 +42,22 @@ flowchart LR
 - **Confidential Memo Envelope:** Ephemeral `secp256k1` ECDH shared secret + SHA-256 KDF + `AES-256-GCM` authenticated encryption with AAD binding (`intentId | commitRevealHash`), decryptable only by the authorized solver/merchant key.
 - **Privacy-Preserving Merkle Allowlist:** Proves the supplier address belongs to an approved policy Merkle root without revealing the full supplier list or merchant address in the public intent header.
 - **Nym 3-Hop Sphinx Simulator & Metadata Leak Auditor (`docs/lib/privacy-engine.js`):** Wraps the sealed solver payload in constant-size padded per-hop layers, records per-hop latency jitter, and runs `auditMixnetMetadataLeakage()` to verify zero plaintext PII/wallet addresses and zero reused frame hashes across intermediate hops.
-- **BSC Testnet Adapter (`src/bsc.js`):** Real Ethereum `Keccak-256`, `EIP-191` `personal_sign` (`r || s || v`), `ecrecover` verification, deterministic `anchorConfidentialIntent(bytes32,bytes32,bytes32)` calldata serialization, and live JSON-RPC queries (`eth_chainId`, `eth_blockNumber`, `eth_gasPrice`, `eth_getBalance`) against `https://data-seed-prebsc-1-s1.binance.org:8545/`.
+- **BSC Testnet Adapter & Smart Contract (`src/bsc.js`, `contracts/ShieldIntentAnchor.sol`, `scripts/deploy-bsc-testnet.mjs`):**
+  - Real Ethereum `Keccak-256`, `EIP-191` `personal_sign` (`r || s || v`), `ecrecover` verification, and live JSON-RPC queries (`eth_chainId`, `eth_blockNumber`, `eth_gasPrice`, `eth_getBalance`) against `https://data-seed-prebsc-1-s1.binance.org:8545/`.
+  - `contracts/ShieldIntentAnchor.sol` (`^0.8.24`, MIT): replay-protected onchain commitment anchor storing `(submitter, timestamp, commitmentRoot, encryptedMemoHash, exists)`, `IntentAlreadyAnchored` guard, `IntentAnchored` event, `verifyAnchor` & `getAnchor` view helpers, and verified `0x169bcd7b` selector parity for `anchorConfidentialIntent(bytes32,bytes32,bytes32)` (compiled with `solc@0.8.28` into `contracts/ShieldIntentAnchor.artifact.json`).
+  - `scripts/deploy-bsc-testnet.mjs`: zero-dependency EIP-155 deployer reading `process.env.DEPLOYER_PRIVATE_KEY` only (zero hardcoded keys); verifies live BSC Testnet balance and exits gracefully with BNB Chain Testnet Faucet instructions if `0 tBNB`.
 
 ### Honest Simulation Boundary
-- **Live / Real:** All `secp256k1` Pedersen math, `Keccak-256`, `EIP-191` signing & `ecrecover`, `ECDH + AES-256-GCM` encryption, Merkle proofs, Policy Gate checks, and **BNB Smart Chain Testnet (`chainId: 97`) JSON-RPC calls** execute live with zero hardcoded secrets and zero fake balances.
-- **Simulated / Local:** When no local `nym-client` websocket daemon is attached, the 3-hop Nym Sphinx packet router runs as a deterministic local simulator (`transportMode: "nym-3hop-sphinx-simulator"`), and the BSC anchor transaction is serialized as verifiable calldata preview without broadcasting or spending real funds unless relayed by a user wallet.
+- **Live / Real:** All `secp256k1` Pedersen math, `Keccak-256`, `EIP-191` signing & `ecrecover`, `ECDH + AES-256-GCM` encryption, Merkle proofs, Policy Gate checks, Solidity `ShieldIntentAnchor.sol` compilation (`solc@0.8.28`, `0x169bcd7b` selector parity), and **BNB Smart Chain Testnet (`chainId: 97`) JSON-RPC calls** execute live with zero hardcoded secrets and zero fake balances.
+- **Simulated / Local:** When no local `nym-client` websocket daemon is attached, the 3-hop Nym Sphinx packet router runs as a deterministic local simulator (`transportMode: "nym-3hop-sphinx-simulator"`). Contract deployment via `scripts/deploy-bsc-testnet.mjs` requires funding `DEPLOYER_PRIVATE_KEY` with BSC Testnet `tBNB`; without funded gas, the console generates verifiable `anchorConfidentialIntent` calldata previews without broadcasting paid transactions.
+
+---
+
+## Live Console Screenshots
+
+| Compose & Privacy Exposure Diff (`5/5` vs `0/5` Leaks) | Solver AES-256-GCM Decrypt & Nym 3-Hop Mixnet | Policy Gate Over-Cap Block & `ShieldIntentAnchor.sol` Guard |
+| :---: | :---: | :---: |
+| ![Compose & Exposure Diff](./docs/screenshots/01_compose_unshielded_vs_shielded.png) | ![Solver Decrypt & Nym Mixnet](./docs/screenshots/02_solver_decrypt_nym_router.png) | ![Policy Gate & Contract Anchor](./docs/screenshots/03_policy_gate_tamper_guard.png) |
 
 ---
 
@@ -56,7 +67,7 @@ flowchart LR
 git clone https://github.com/briantrivo/shieldintent-bnb-privacy.git
 cd shieldintent-bnb-privacy
 
-# 1. Run full automated test suite (13 tests)
+# 1. Run full automated test suite (16 tests)
 npm test
 
 # 2. Run end-to-end confidential AI agent checkout demo + live BSC Testnet RPC check
@@ -67,6 +78,9 @@ npm run bsc:status
 
 # 4. Launch local REST API + Web Console at http://127.0.0.1:8787
 npm run serve
+
+# 5. Deploy ShieldIntentAnchor.sol to BSC Testnet (requires funded DEPLOYER_PRIVATE_KEY)
+DEPLOYER_PRIVATE_KEY=0x<your-funded-testnet-key> npm run deploy:bsc-testnet
 ```
 
 ### CLI Commands
@@ -92,22 +106,29 @@ node src/cli.js serve --port 8787
 
 ```text
 shieldintent-bnb-privacy/
-├── docs/                       # Static GitHub Pages Live Web Console (zero build step)
+├── contracts/
+│   ├── ShieldIntentAnchor.sol           # Solidity ^0.8.24 replay-protected anchor (0x169bcd7b)
+│   └── ShieldIntentAnchor.artifact.json # Compiled ABI, bytecode (785B) & methodIdentifiers (solc 0.8.28)
+├── docs/                                # Static GitHub Pages Live Web Console (zero build step)
 │   ├── index.html
 │   ├── styles.css
 │   ├── app.js
+│   ├── screenshots/                     # 1280x800 live console captures
 │   └── lib/
-│       ├── crypto-core.js      # Isomorphic Keccak-256, EIP-191, secp256k1 Pedersen, ECDH AES-GCM, Merkle
-│       └── privacy-engine.js   # Policy Gate, Nym 3-hop simulator, Leak Auditor, Intent Compose/Verify
+│       ├── crypto-core.js               # Isomorphic Keccak-256, EIP-191, secp256k1 Pedersen, ECDH AES-GCM, Merkle
+│       └── privacy-engine.js            # Policy Gate, Nym 3-hop simulator, Leak Auditor, Intent Compose/Verify
+├── scripts/
+│   └── deploy-bsc-testnet.mjs           # Env-guarded BSC Testnet (chainId 97) contract deployer
 ├── src/
-│   ├── bsc.js                  # BSC Testnet (chainId 97) JSON-RPC & ABI calldata serializer
-│   ├── engine.js               # Node pipeline orchestration
-│   ├── server.js               # Zero-dep REST API + static server
-│   └── cli.js                  # CLI entrypoint
+│   ├── bsc.js                           # BSC Testnet (chainId 97) JSON-RPC & ABI calldata serializer
+│   ├── engine.js                        # Node pipeline orchestration
+│   ├── server.js                        # Zero-dep REST API + static server
+│   └── cli.js                           # CLI entrypoint
 ├── tests/
-│   ├── crypto.test.js          # Keccak vectors, EIP-191, Pedersen ZK conservation, AES-GCM, Merkle
-│   ├── engine.test.js          # End-to-end compose/verify, tamper detection, policy gate, mixnet audit
-│   └── bsc-and-server.test.js  # BSC Testnet RPC + calldata + REST API integration tests
+│   ├── crypto.test.js                   # Keccak vectors, EIP-191, Pedersen ZK conservation, AES-GCM, Merkle
+│   ├── engine.test.js                   # End-to-end compose/verify, tamper detection, policy gate, mixnet audit
+│   ├── bsc-and-server.test.js           # BSC Testnet RPC + calldata + REST API integration tests
+│   └── contract-and-deploy.test.js      # ShieldIntentAnchor.sol selector parity & deploy env-key guard tests
 ├── package.json
 ├── README.md
 └── SUBMISSION_PACK.md

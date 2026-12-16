@@ -11,7 +11,8 @@
     "test": "node --test tests/*.test.js",
     "demo": "node src/cli.js demo",
     "serve": "node src/cli.js serve",
-    "bsc:status": "node src/cli.js bsc-status"
+    "bsc:status": "node src/cli.js bsc-status",
+    "deploy:bsc-testnet": "node scripts/deploy-bsc-testnet.mjs"
   },
   "keywords": [
     "bnb-chain",
